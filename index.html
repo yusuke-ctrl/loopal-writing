@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>たからさがし探検記｜Loopal Writing</title>
+<style>
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body{ margin:0; font-family:"Hiragino Maru Gothic ProN","Yu Gothic",sans-serif; color:#3a3a3a;
+    background:linear-gradient(160deg,#fff3d6,#d9f2e6); min-height:100vh; display:flex; justify-content:center; }
+  .app{ width:100%; max-width:480px; padding:14px; }
+  .topbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+  .topbar button{ background:none; border:none; color:#999; font-size:14px; cursor:pointer; }
+  .steplabel{ text-align:center; font-size:13px; color:#e07b39; font-weight:bold; margin-bottom:6px; }
+  .dots{ text-align:center; font-size:12px; letter-spacing:3px; color:#e5c9a8; margin-bottom:10px; }
+  .dots b{ color:#e07b39; }
+
+  .map{ display:flex; align-items:flex-end; justify-content:space-between; background:#fffdf5;
+    border-radius:16px; padding:12px 6px 7px; box-shadow:0 4px 12px rgba(0,0,0,.07); margin-bottom:12px; }
+  .stop{ flex:1; text-align:center; }
+  .stop .ic{ font-size:23px; filter:grayscale(.5); opacity:.55; transition:.25s; }
+  .stop.done .ic{ filter:none; opacity:1; } .stop.cur .ic{ filter:none; opacity:1; transform:scale(1.25); }
+  .stop .hero{ font-size:17px; height:19px; } .stop .lbl{ font-size:9px; color:#999; } .stop.done .lbl{ color:#3aae6a; }
+
+  .card{ background:#fff; border-radius:20px; padding:20px; box-shadow:0 6px 18px rgba(0,0,0,.08); text-align:center; }
+  .big{ font-size:54px; }
+  .scene{ max-width:240px; margin:0 auto 6px; border-radius:14px; overflow:hidden; line-height:0; }
+  .place{ color:#777; font-size:14px; font-weight:bold; margin-bottom:8px; }
+  .sentence{ font-size:20px; font-weight:bold; margin:6px 0 16px; min-height:28px; }
+  .blank{ display:inline-block; min-width:70px; border-bottom:3px dashed #f0b429; color:#e07b39; padding:0 6px; }
+  .opts{ display:grid; grid-template-columns:1fr 1fr; gap:11px; }
+  .opt{ padding:14px; font-size:18px; font-weight:bold; border:none; border-radius:14px; background:#f1f4f6; cursor:pointer; }
+  .opt:active{ transform:scale(.95); } .opt.correct{ background:#a8e6a1; color:#fff; } .opt.wrong{ background:#ffb3b3; color:#fff; }
+  .fb{ font-size:14px; font-weight:bold; min-height:20px; margin-top:10px; line-height:1.6; text-align:left; }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:7px; justify-content:center; margin:8px 0; }
+  .chip{ padding:8px 12px; font-size:15px; font-weight:bold; border:none; border-radius:18px; background:#eef3f6; color:#3a7; cursor:pointer; }
+  .chip.adj{ color:#c26; background:#fdeef4; } .chip:active{ transform:scale(.94); }
+
+  .palette{ display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-bottom:9px; }
+  .tile{ padding:11px 4px; border:none; border-radius:14px; background:#f5f8fa; cursor:pointer; font-size:12px; }
+  .tile .e{ font-size:28px; display:block; }
+  .route{ background:#fffaf0; border-radius:12px; padding:9px; font-size:22px; min-height:42px; }
+
+  .vtable{ text-align:left; }
+  .vrow{ display:flex; align-items:center; gap:8px; padding:8px 6px; border-bottom:1px solid #f0eadf; }
+  .vrow .en{ font-weight:bold; font-size:15px; min-width:118px; } .vrow .jp{ color:#999; font-size:12px; min-width:38px; }
+  .vrow .ex{ flex:1; font-size:12px; color:#666; } .vrow .sp{ font-size:20px; cursor:pointer; }
+
+  textarea{ width:100%; min-height:54px; border:2px solid #eee; border-radius:12px; padding:10px; font-size:18px; font-family:inherit; }
+  .model{ background:#fffaf0; border-radius:12px; padding:12px; font-size:14px; text-align:left; margin-bottom:10px; line-height:1.7; }
+  .model b{ color:#e07b39; }
+  .hint{ font-size:12px; color:#aaa; text-align:left; margin-top:6px; }
+  .instr{ font-size:14px; text-align:left; background:#eef7f1; border-radius:10px; padding:9px 11px; margin-bottom:8px; line-height:1.6; }
+  .howto{ text-align:left; font-size:13px; background:#fff7ec; border-radius:12px; padding:12px 14px; margin:10px 0; line-height:1.8; }
+
+  .next,.btn{ width:100%; padding:13px; font-size:17px; font-weight:bold; border:none; border-radius:14px; cursor:pointer; margin-top:10px; }
+  .next{ background:#e07b39; color:#fff; visibility:hidden; }
+  .btn.go{ background:#e07b39; color:#fff; } .btn.go2{ background:#5ac18e; color:#fff; }
+  .btn.read{ background:#4fc3f7; color:#fff; } .btn.again{ background:#f0b429; color:#fff; } .btn.ghost{ background:#eef1f4; color:#666; }
+  .btn:disabled{ opacity:.45; }
+  .log{ text-align:left; background:#fffaf0; border-radius:14px; padding:13px 15px; margin:10px 0; font-size:16px; line-height:1.9; }
+  .log b{ color:#e07b39; } .stars{ font-size:28px; margin:4px 0; }
+  .submit{ text-align:center; font-size:15px; background:#eef7f1; border:2px dashed #5ac18e; border-radius:14px; padding:14px; margin:12px 0; line-height:1.7; }
+  .submit b{ color:#2fa15e; }
+  .hide{ display:none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <button id="homeLink">← さいしょ</button>
+    <span style="font-weight:bold;color:#e07b39;font-size:14px;">🗺️ たからさがし探検記</span>
+    <button id="gear" style="display:none;">⚙️</button>
+  </div>
+  <div id="settings" class="hide" style="background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px;box-shadow:0 3px 10px rgba(0,0,0,.06);">
+    <input id="apiKey" type="password" placeholder="Claude APIキー（sk-ant-api... で始まる）" style="width:100%;padding:8px;border:1px solid #eee;border-radius:8px;font-size:12px;">
+    <div style="font-size:11px;color:#aaa;margin-top:5px;line-height:1.5;">入れると <b>AI先生が 冠詞・前置詞・語順まで</b> チェックします。このPCだけに保存。未入力でも つづり・大文字・ピリオド・the の基本チェックは動きます。</div>
+  </div>
+  <div class="steplabel" id="stepLabel"></div>
+  <div class="dots" id="dots"></div>
+  <div class="map" id="map"></div>
+
+  <div id="intro" class="card">
+    <div class="big">🧭</div>
+    <p style="font-size:14px;margin:6px 0;">動く動詞（run, climb…）で<br><b>たからまでの冒険</b>を書こう！</p>
+    <div class="howto">
+      <b>このワークで すること</b><br>
+      ① 動く動詞に 出会う（🔊できく）<br>
+      ② 地図の めいれいを タップ<br>
+      ③ お手本の 探検記を タップ<br>
+      ④ 1つの文を くわしく 書く（タイプ）<br>
+      ⑤ <b>じぶんの地図と 探検記を 書く</b>（タイプ）<br>
+      🎁 さいごは ノートに書いて コーチに出そう！
+    </div>
+    <button class="btn go" id="startBtn">はじめる →</button>
+  </div>
+
+  <div id="step1" class="card">
+    <p style="font-size:13px;color:#888;">🔊をおして、本物の本の文を きこう。動作は"かたまり"！</p>
+    <div class="vtable" id="vtable"></div>
+    <button class="btn go" id="s1next">つぎへ →</button>
+  </div>
+
+  <div id="quiz" class="card">
+    <div class="instr" id="qInstr"></div>
+    <div class="scene" id="scene"></div>
+    <div class="place" id="place"></div>
+    <div class="sentence" id="sentence"></div>
+    <div class="opts" id="opts"></div>
+    <div class="fb" id="fb" style="text-align:center;color:#e07b39;"></div>
+    <button class="next" id="qNext">つぎへ →</button>
+  </div>
+
+  <div id="quizDone" class="card">
+    <div class="big">🎉</div><h3 id="qdTitle"></h3>
+    <div class="log" id="qdLog"></div>
+    <button class="btn read" id="qdRead">🔊 声で きく</button>
+    <button class="btn go" id="qdNext">つぎへ →</button>
+  </div>
+
+  <div id="step4" class="card">
+    <h3 style="margin:2px 0 8px;">✨ もっと"本みたい"に くわしく書こう</h3>
+    <div class="model">本物の本は くわしいよ👇<br><b>The boys ran to the lorry.</b>（to the lorry＝どこへ）</div>
+    <div class="instr">きみの文 <b>「I went to the forest.」</b> に「どんな？」の言葉を1つ足して、<b>下に ぜんぶ タイプ</b>しよう。</div>
+    <div class="chips" id="adjChips"></div>
+    <textarea id="s4text" placeholder="I went to the ___ forest."></textarea>
+    <div class="fb" id="s4fb"></div>
+    <div class="hint">れい）I went to the <b>dark</b> forest.／I climbed the hill <b>slowly</b>.</div>
+    <button class="btn read" id="s4read">🔊 じぶんの文を きく</button>
+    <button class="btn go" id="s4next" disabled>つぎへ →</button>
+  </div>
+
+  <div id="pick" class="card">
+    <h3 style="margin:2px 0 6px;">🗺️ じぶんの ルートを つくろう</h3>
+    <div class="instr">ちけいを タップして じゅんに ならべよう（2〜5こ）。さいごに ❌たから が つくよ。</div>
+    <div class="palette" id="palette"></div>
+    <div class="route" id="route"></div>
+    <button class="btn ghost" id="undoBtn">↩️ 1つ もどす</button>
+    <button class="btn go2" id="toWrite" disabled>できた！→ じぶんで書く</button>
+  </div>
+
+  <div id="write" class="card">
+    <div class="scene" id="bScene"></div>
+    <div class="place" id="bPlace"></div>
+    <div class="instr" style="text-align:center;">この場所を すすむ文を <b>じぶんで書こう</b>。動詞は 下のボタンで 入れられるよ。</div>
+    <div class="chips" id="bVerbs"></div>
+    <textarea id="bText" placeholder="I ..."></textarea>
+    <div class="fb" id="bfb"></div>
+    <div class="hint" id="bHint"></div>
+    <button class="btn read" id="bReadOne">🔊 きく</button>
+    <button class="btn go" id="bNext" disabled>つぎへ →</button>
+  </div>
+
+  <div id="done" class="card">
+    <div class="big">🏆</div><h2>きみが書いた探検記！</h2>
+    <div class="stars" id="bStars"></div>
+    <div id="bDiverse" style="color:#888;font-size:13px;"></div>
+    <div class="log" id="bLog"></div>
+    <div class="submit">📓 この探検記を <b>ノートに 書きうつして</b>、<br><b>コーチに 出そう！</b></div>
+    <button class="btn read" id="bRead">🔊 声で きく</button>
+    <button class="btn again" id="bAgain">もう一回 書く</button>
+    <button class="btn ghost" id="bHome">さいしょにもどる</button>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+const SCREENS=["intro","step1","quiz","quizDone","step4","pick","write","done"];
+function show(id){ speechSynthesis.cancel(); SCREENS.forEach(s=>$(s).classList.toggle("hide", s!==id)); }
+function setStep(label,n){ $("stepLabel").textContent=label; $("dots").innerHTML=[1,2,3,4,5].map(k=>k===n?"<b>●</b>":"●").join(" "); }
+function mapFrom(list,cur){ $("map").innerHTML=list.map((l,idx)=>{ const cls=idx<cur?"done":(idx===cur?"cur":""); const hero=idx===cur?"🧗":(idx<cur?"✓":"");
+  const lbl=(l.place?l.place.split("（")[0]:l.jp)||""; return `<div class="stop ${cls}"><div class="hero">${hero}</div><div class="ic">${l.emoji}</div><div class="lbl">${lbl}</div></div>`; }).join(""); }
+function clearMap(){ $("map").innerHTML=""; }
+
+/* ===== voice (natural + stop on nav via show) ===== */
+let VOICE=null;
+function pickVoice(){ const vs=speechSynthesis.getVoices(); if(!vs.length)return;
+  const prefs=[/Google US English/i,/Google UK English/i,/Samantha/i,/Ava/i,/Natural/i,/Microsoft.*(Aria|Jenny|Guy)/i];
+  for(const p of prefs){ const v=vs.find(v=>p.test(v.name)); if(v){VOICE=v;return;} }
+  VOICE=vs.find(v=>/en[-_]US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null; }
+speechSynthesis.onvoiceschanged=pickVoice; pickVoice();
+function speak(t){ if(!t)return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang="en-US"; if(VOICE)u.voice=VOICE; u.rate=.9; u.pitch=1.05; speechSynthesis.speak(u); }
+
+/* ===== SVG scenes (画像で状況を伝える) ===== */
+function explorer(cx,cy,pose){
+  let arms,legs;
+  if(pose==="climb"){ arms='<line x1="-5" y1="-8" x2="-13" y2="-19"/><line x1="5" y1="-8" x2="13" y2="-17"/>'; legs='<line x1="-3" y1="6" x2="-9" y2="16"/><line x1="3" y1="6" x2="10" y2="12"/>'; }
+  else if(pose==="dig"){ arms='<line x1="-4" y1="-6" x2="-13" y2="4"/><line x1="4" y1="-6" x2="14" y2="0"/>'; legs='<line x1="-3" y1="6" x2="-9" y2="17"/><line x1="3" y1="6" x2="9" y2="17"/>'; }
+  else if(pose==="swim"){ arms='<line x1="-5" y1="-8" x2="-15" y2="-13"/><line x1="5" y1="-8" x2="15" y2="-13"/>'; legs='<line x1="-3" y1="6" x2="-13" y2="8"/><line x1="3" y1="6" x2="12" y2="9"/>'; }
+  else if(pose==="stand"){ arms='<line x1="-5" y1="-8" x2="-11" y2="0"/><line x1="5" y1="-8" x2="11" y2="0"/>'; legs='<line x1="-3" y1="6" x2="-4" y2="18"/><line x1="3" y1="6" x2="4" y2="18"/>'; }
+  else { arms='<line x1="-5" y1="-8" x2="-12" y2="-2"/><line x1="5" y1="-8" x2="13" y2="-5"/>'; legs='<line x1="-3" y1="6" x2="-9" y2="18"/><line x1="3" y1="6" x2="9" y2="15"/>'; }
+  return `<g transform="translate(${cx},${cy})" stroke="#7a4a20" stroke-width="3" stroke-linecap="round">
+    <g stroke="none">
+      <rect x="3" y="-9" width="7" height="12" rx="3" fill="#c96a2e"/>
+      <rect x="-6" y="-10" width="12" height="16" rx="5" fill="#5ac18e"/>
+      <circle cx="0" cy="-17" r="7" fill="#ffd9a0"/>
+      <path d="M-8,-19 Q0,-31 8,-19 Z" fill="#e07b39"/>
+      <rect x="-9" y="-20" width="18" height="3" rx="1.5" fill="#c96a2e"/>
+    </g>${arms}${legs}</g>`;
+}
+function svg(inner){ return `<svg viewBox="0 0 220 130" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block;">${inner}</svg>`; }
+const SCENES={
+  forest:()=>svg(`<rect width="220" height="130" fill="#cfeafe"/><rect y="94" width="220" height="36" fill="#a7d98a"/>
+    <line x1="18" y1="114" x2="160" y2="98" stroke="#efd39a" stroke-width="5" stroke-dasharray="1 9" stroke-linecap="round"/>
+    <g fill="#3f8f4f"><ellipse cx="160" cy="66" rx="24" ry="26"/><ellipse cx="188" cy="74" rx="18" ry="20"/><ellipse cx="138" cy="76" rx="16" ry="18"/></g>
+    <rect x="157" y="88" width="6" height="14" fill="#8a5a2b"/><rect x="185" y="92" width="6" height="12" fill="#8a5a2b"/>${explorer(52,104,"walk")}`),
+  hill:()=>svg(`<rect width="220" height="130" fill="#cfeafe"/><path d="M0,130 L80,54 L220,130 Z" fill="#8bbf6a"/><path d="M80,54 L220,130 L120,130 Z" fill="#7aad5c"/>
+    <line x1="44" y1="122" x2="104" y2="76" stroke="#efd39a" stroke-width="4" stroke-dasharray="1 8" stroke-linecap="round"/>
+    <line x1="80" y1="54" x2="80" y2="38" stroke="#7a4a20" stroke-width="2"/><path d="M80,38 L94,43 L80,48 Z" fill="#e0483d"/>${explorer(92,80,"climb")}`),
+  river:()=>svg(`<rect width="220" height="130" fill="#cfeafe"/><rect y="90" width="220" height="40" fill="#a7d98a"/>
+    <path d="M0,96 Q110,86 220,96 L220,122 Q110,112 0,122 Z" fill="#57b6e6"/>
+    <g fill="#c9b48f"><ellipse cx="62" cy="106" rx="11" ry="5"/><ellipse cx="106" cy="110" rx="11" ry="5"/><ellipse cx="150" cy="106" rx="11" ry="5"/></g>${explorer(106,98,"walk")}`),
+  cave:()=>svg(`<rect width="220" height="130" fill="#cfeafe"/><rect y="96" width="220" height="34" fill="#a7d98a"/>
+    <path d="M44,130 Q44,50 118,50 Q192,50 192,130 Z" fill="#8a8f99"/><ellipse cx="118" cy="120" rx="36" ry="32" fill="#2b2f3a"/>${explorer(74,106,"walk")}`),
+  treasure:()=>svg(`<rect width="220" height="130" fill="#ffe9c2"/><rect y="96" width="220" height="34" fill="#e9c98f"/>
+    <line x1="158" y1="70" x2="180" y2="92" stroke="#c0392b" stroke-width="4"/><line x1="180" y1="70" x2="158" y2="92" stroke="#c0392b" stroke-width="4"/>
+    <ellipse cx="160" cy="120" rx="42" ry="8" fill="#7a5230"/>
+    <rect x="138" y="94" width="46" height="26" rx="3" fill="#8a5a2b"/><rect x="138" y="94" width="46" height="9" fill="#a9702f"/><rect x="156" y="100" width="10" height="10" fill="#ffcf3f"/>
+    ${explorer(72,108,"dig")}<line x1="84" y1="104" x2="100" y2="116" stroke="#7a4a20" stroke-width="3"/><rect x="98" y="114" width="9" height="8" rx="1" fill="#b0b6bd"/>`),
+  sea:()=>svg(`<rect width="220" height="130" fill="#cfeafe"/><path d="M0,78 Q110,70 220,78 L220,130 L0,130 Z" fill="#3aa0d8"/>
+    <path d="M0,92 Q55,88 110,92 T220,92" stroke="#bfe6f7" stroke-width="2" fill="none"/>${explorer(108,88,"swim")}`),
+  desert:()=>svg(`<rect width="220" height="130" fill="#ffe6b0"/><rect y="92" width="220" height="38" fill="#f0cd82"/>
+    <circle cx="186" cy="30" r="14" fill="#ffd24d"/>
+    <g fill="#4fa06a"><rect x="162" y="66" width="9" height="32" rx="4"/><rect x="153" y="78" width="6" height="14" rx="3"/><rect x="171" y="74" width="6" height="14" rx="3"/></g>${explorer(66,104,"walk")}`),
+  volcano:()=>svg(`<rect width="220" height="130" fill="#e9c7c7"/><path d="M64,130 L128,42 L192,130 Z" fill="#7a5a52"/>
+    <path d="M114,56 Q128,43 142,56 Q135,72 128,68 Q121,72 114,56 Z" fill="#ff6a3d"/>${explorer(104,98,"climb")}`),
+  island:()=>svg(`<rect width="220" height="130" fill="#cfeafe"/><path d="M0,90 L220,90 L220,130 L0,130 Z" fill="#3aa0d8"/>
+    <ellipse cx="160" cy="92" rx="36" ry="10" fill="#e6d08a"/><rect x="156" y="70" width="5" height="22" fill="#8a5a2b"/><ellipse cx="158" cy="68" rx="15" ry="10" fill="#3f8f4f"/>
+    <path d="M42,96 L92,96 L84,112 L50,112 Z" fill="#b5651d"/>${explorer(66,92,"stand")}`),
+  jungle:()=>svg(`<rect width="220" height="130" fill="#bfe3c4"/><rect y="92" width="220" height="38" fill="#8fce9a"/>
+    <g fill="#2f8f57"><ellipse cx="32" cy="38" rx="34" ry="24"/><ellipse cx="100" cy="28" rx="42" ry="26"/><ellipse cx="180" cy="40" rx="38" ry="26"/></g>
+    <g fill="#41a86a"><ellipse cx="168" cy="82" rx="20" ry="30"/><ellipse cx="44" cy="84" rx="18" ry="28"/></g>${explorer(106,104,"walk")}`),
+};
+
+/* ===== spell/sentence checker (ミスがあると進めない) ===== */
+const verbBank=["ran","walked","climbed","crossed","swam","sailed","rode","hid","crawled","jumped","flew","turned"];
+const verbsCheck=verbBank.concat(["dug","went","run","go","climb","cross","swim","hide","dig","jump","sail","ride","walk","turn","crawl","fly"]);
+const KNOWN=new Set(("i we they he she it you the a an to up down into across on in at of and then but so my me your his her with from by for over under near behind past here there away "+
+  "went ran walked climbed crossed swam sailed rode hid crawled jumped flew turned dug run go climb cross swim hide dig jump sail ride walk turn crawl fly "+
+  "found find saw see was were is are am had has have got get made make took take came come said say ate eat drank drink slept sleep sang sing read cooked cook washed wash looked look opened open pulled pull pushed push threw throw caught catch helped help started start stopped stop "+
+  "forest hill river sea cave desert volcano island jungle mountain bridge rock tree hole cliff beach lake treasure adventure map path road door boat ship monster dragon chest gold sand water snow ice sky star sun moon night day dog cat bird fish cake home "+
+  "dark big deep green quiet scary small long red blue old new tall short fast slow cold hot huge tiny brave high low wet dry good bad nice cool fun happy sad strong soft "+
+  "quickly slowly quietly carefully suddenly finally").split(/\s+/));
+function lev(a,b){ const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i]); for(let j=0;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return d[m][n]; }
+function nearest(w){ let best=null,bd=99; KNOWN.forEach(k=>{ if(Math.abs(k.length-w.length)<=2){ const d=lev(w,k); if(d<bd){bd=d;best=k;} } }); return {best,bd}; }
+function checkWrite(text){ const t=text.trim();
+  if(!t) return {ok:false, html:'<span style="color:#c95">✍️ 文を 書こう。</span>'};
+  const iss=[];
+  if(!/^[A-Z]/.test(t)) iss.push("文のはじめは <b>大文字</b>（I など）。");
+  if(!/[.!?]$/.test(t)) iss.push("さいごに <b>「.」</b>を つけよう。");
+  if(!/\b(i|we|they|he|she|it)\b/i.test(t)) iss.push("<b>主語</b>（I など）を 入れよう。");
+  const words=t.replace(/[.!?,]/g," ").split(/\s+/).filter(Boolean); const low=words.map(w=>w.toLowerCase());
+  if(!low.some(w=>verbsCheck.includes(w))) iss.push("<b>動く動詞</b>（ran, climbed など）を 入れよう。");
+  low.forEach((w,idx)=>{ if(w.length>=3 && !KNOWN.has(w) && !/^\d+$/.test(w)){ const {best,bd}=nearest(w);
+    if(best && bd>=1 && bd<=2) iss.push(`つづり：<b>${words[idx]}</b> → <b>${best}</b>？`); } });
+  const mA=t.match(/\b[Aa]\s+([a-z]+)/);  if(mA && /^[aeiou]/i.test(mA[1])) iss.push(`<b>a → an</b>（${mA[1]} は母音の音）。`);
+  const mAn=t.match(/\b[Aa]n\s+([a-z]+)/); if(mAn && !/^[aeiou]/i.test(mAn[1])) iss.push(`<b>an → a</b>（${mAn[1]}）。`);
+  ["forest","hill","river","sea","cave","desert","volcano","island","jungle","treasure"].forEach(n=>{
+    if(new RegExp("\\b"+n+"\\b","i").test(t) && !new RegExp("\\b(a|an|the|my|your|his|her|its|our|their)\\s+(\\w+\\s+)?"+n+"\\b","i").test(t))
+      iss.push(`<b>the</b> を入れよう（the ${n}）。`); });
+  const ok=iss.length===0;
+  const html= ok ? '<span style="color:#2fa15e">✅ かんぺき！つぎへ すすめるよ。</span>'
+    : '<span style="color:#d9534f">❗ '+iss.join("<br>❗ ")+"</span>";
+  return {ok, html}; }
+
+/* ===== STEP1 ===== */
+const verbRows=[
+  {en:"go → went",jp:"いく",ex:"Dad went past."},
+  {en:"run → ran",jp:"はしる",ex:"The boys ran to the lorry."},
+  {en:"climb → climbed",jp:"のぼる",ex:"They climbed an olive tree."},
+  {en:"jump → jumped",jp:"とぶ",ex:"They did the high jump."},
+  {en:"cross → crossed",jp:"わたる",ex:"The monster went across the lake."},
+  {en:"swim → swam",jp:"およぐ",ex:"The children swam in the sea."},
+  {en:"hide → hid",jp:"かくれる",ex:"Chip and Wilf hid in the trees."},
+  {en:"dig → dug",jp:"ほる",ex:"He dug a deep hole."},
+];
+function renderStep1(){ setStep("ステップ1：動く動詞に 出会う",1); clearMap(); $("vtable").innerHTML="";
+  verbRows.forEach(r=>{ const d=document.createElement("div"); d.className="vrow";
+    d.innerHTML=`<div class="en">${r.en}</div><div class="jp">${r.jp}</div><div class="ex">${r.ex}</div><div class="sp">🔊</div>`;
+    d.querySelector(".sp").onclick=()=>speak(r.ex); $("vtable").appendChild(d); }); show("step1"); }
+
+/* ===== QUIZ ===== */
+const step2=[
+  {emoji:"🌲",key:"forest",place:"森（forest）へ",lead:"",tail:"to the forest.",ans:"Go",opts:["Go","Climb","Swim","Dig"]},
+  {emoji:"🏔️",key:"hill",place:"山（hill）を",lead:"",tail:"the hill.",ans:"Climb",opts:["Climb","Cross","Go","Hide"]},
+  {emoji:"🌊",key:"river",place:"川（river）を",lead:"",tail:"the river.",ans:"Cross",opts:["Cross","Climb","Dig","Run"]},
+  {emoji:"🕳️",key:"cave",place:"どうくつ（cave）へ",lead:"",tail:"into the cave.",ans:"Go",opts:["Go","Sail","Jump","Climb"]},
+  {emoji:"❌",key:"treasure",place:"たから（treasure）を",lead:"",tail:"here!",ans:"Dig",opts:["Dig","Run","Swim","Sing"]},
+];
+const step3=[
+  {emoji:"🌲",key:"forest",place:"森（forest）",lead:"On my adventure, I",tail:"to the forest.",ans:"went",opts:["went","swam","dug","sang"]},
+  {emoji:"🏔️",key:"hill",place:"山（hill）",lead:"Then I",tail:"the hill.",ans:"climbed",opts:["climbed","sailed","washed","flew"]},
+  {emoji:"🌊",key:"river",place:"川（river）",lead:"I",tail:"the river.",ans:"crossed",opts:["crossed","read","dug","cooked"]},
+  {emoji:"🕳️",key:"cave",place:"どうくつ（cave）",lead:"I",tail:"into the cave.",ans:"went",opts:["went","swam","jumped","ate"]},
+  {emoji:"❌",key:"treasure",place:"たから（treasure）",lead:"Finally, I",tail:"and found the treasure!",ans:"dug",opts:["dug","sang","slept","drank"]},
+];
+let qLegs,qi,qStars,qFirst,qDoneTitle,qOnNext;
+function startQuiz(legs,label,n,instr,doneTitle,onNext){ qLegs=legs; qi=0; qStars=0; qDoneTitle=doneTitle; qOnNext=onNext;
+  setStep(label,n); $("qInstr").innerHTML=instr; renderQ(); show("quiz"); }
+function renderQ(){ const l=qLegs[qi]; qFirst=true; mapFrom(qLegs,qi);
+  $("scene").innerHTML=(SCENES[l.key]||(()=>""))(); $("place").textContent=l.place;
+  $("sentence").innerHTML=`${l.lead} <span class="blank">？</span> ${l.tail}`;
+  $("fb").textContent=""; $("qNext").style.visibility="hidden"; const box=$("opts"); box.innerHTML="";
+  shuffle(l.opts).forEach(w=>{ const b=document.createElement("button"); b.className="opt"; b.textContent=w; b.onclick=()=>chooseQ(b,w,l); box.appendChild(b); }); }
+function chooseQ(btn,word,l){ if(btn.classList.contains("correct"))return;
+  if(word===l.ans){ btn.classList.add("correct"); $("sentence").innerHTML=`${l.lead} <span class="blank">${l.ans}</span> ${l.tail}`;
+    $("fb").textContent=qFirst?"すすんだ！⭐":"すすんだ！"; if(qFirst)qStars++; [...$("opts").children].forEach(b=>b.disabled=true); $("qNext").style.visibility="visible"; }
+  else{ btn.classList.add("wrong"); btn.disabled=true; $("fb").textContent="その動きじゃ すすめないよ！"; qFirst=false; } }
+$("qNext").onclick=()=>{ qi++; if(qi<qLegs.length)renderQ(); else quizDone(); };
+function quizDone(){ clearMap(); $("qdTitle").textContent=qDoneTitle;
+  $("qdLog").innerHTML=qLegs.map(l=>`${l.lead} <b>${l.ans}</b> ${l.tail}`).join(" ");
+  $("qdRead").onclick=()=>speak(qLegs.map(l=>`${l.lead} ${l.ans} ${l.tail}`).join(" ")); $("qdNext").onclick=qOnNext; show("quizDone"); }
+
+/* ===== STEP4 ===== */
+const adjBank=["dark","big","deep","green","quiet","scary","quickly","slowly"];
+function renderStep4(){ setStep("ステップ4：くわしく 書く",4); clearMap(); $("s4text").value="I went to the ";
+  $("adjChips").innerHTML=""; adjBank.forEach(w=>{ const b=document.createElement("button"); b.className="chip adj"; b.textContent=w;
+    b.onclick=()=>{ insertWord($("s4text"),w); checkS4(); }; $("adjChips").appendChild(b); }); checkS4(); show("step4"); }
+function checkS4(){ const r=checkWrite($("s4text").value); const wc=$("s4text").value.trim().split(/\s+/).filter(Boolean).length;
+  let html=r.html, ok=r.ok && wc>=6;
+  if(r.ok && wc<6){ html='<span style="color:#d9534f">❗ 「どんな？」の言葉を1つ 足そう（dark など）。</span>'; }
+  $("s4fb").innerHTML=html; $("s4next").disabled=!ok; }
+$("s4text").addEventListener("input",checkS4);
+$("s4read").onclick=()=>speak($("s4text").value);
+
+/* ===== STEP5 ===== */
+const terrains=[
+  {emoji:"🌲",key:"forest",jp:"森",hint:"to the forest（森へ）"},
+  {emoji:"🏔️",key:"hill",jp:"山",hint:"up the hill（山を）"},
+  {emoji:"🌊",key:"river",jp:"川",hint:"across the river（川を）"},
+  {emoji:"🌊",key:"sea",jp:"海",hint:"across the sea（海を）"},
+  {emoji:"🕳️",key:"cave",jp:"どうくつ",hint:"into the cave（どうくつへ）"},
+  {emoji:"🏜️",key:"desert",jp:"さばく",hint:"across the desert（さばくを）"},
+  {emoji:"🌋",key:"volcano",jp:"火山",hint:"up the volcano（火山を）"},
+  {emoji:"🏝️",key:"island",jp:"島",hint:"to the island（島へ）"},
+  {emoji:"🌳",key:"jungle",jp:"ジャングル",hint:"into the jungle（ジャングルへ）"},
+];
+let route=[],bi=0,bLines=[];
+function insertWord(el,w){ el.value=(el.value.replace(/\s+$/,"")+" "+w+" ").replace(/^\s+/,""); el.focus(); }
+function renderPick(){ setStep("ステップ5：じぶんで 探検記を書く",5); clearMap(); route=[]; bLines=[];
+  $("palette").innerHTML=""; terrains.forEach((t,idx)=>{ const b=document.createElement("button"); b.className="tile";
+    b.innerHTML=`<span class="e">${t.emoji}</span>${t.jp}`; b.onclick=()=>{ if(route.length<5){route.push(idx); renderRoute();} }; $("palette").appendChild(b); });
+  renderRoute(); show("pick"); }
+function renderRoute(){ $("route").innerHTML=route.length? route.map(i=>terrains[i].emoji).join(" ➡️ ")+" ➡️ ❌":'<span style="font-size:13px;color:#bbb;">ここにルートができるよ</span>'; $("toWrite").disabled=route.length<2; }
+$("undoBtn").onclick=()=>{ route.pop(); renderRoute(); };
+$("toWrite").onclick=()=>{ bi=0; bLines=[]; renderWrite(); show("write"); };
+function buildMap(cur){ mapFrom(route.map(i=>({emoji:terrains[i].emoji,jp:terrains[i].jp})).concat([{emoji:"❌",jp:"たから"}]),cur); }
+function renderWrite(){ const t=terrains[route[bi]]; buildMap(bi);
+  $("bScene").innerHTML=(SCENES[t.key]||(()=>""))(); $("bPlace").textContent=t.jp; $("bHint").innerHTML="ヒント："+t.hint;
+  $("bText").value=bLines[bi]||"I "; $("bVerbs").innerHTML="";
+  shuffle(verbBank).forEach(v=>{ const b=document.createElement("button"); b.className="chip"; b.textContent=v; b.onclick=()=>{ insertWord($("bText"),v); checkB(); }; $("bVerbs").appendChild(b); });
+  checkB(); }
+function checkB(){ const r=checkWrite($("bText").value); $("bfb").innerHTML=r.html; $("bNext").disabled=!r.ok; }
+$("bText").addEventListener("input",checkB);
+$("bReadOne").onclick=()=>speak($("bText").value);
+$("bNext").onclick=()=>{ if($("bNext").disabled)return; const t=terrains[route[bi]];
+  gate($("bText").value, t.jp+"（"+t.hint+"）", $("bfb"), ()=>{ bLines[bi]=$("bText").value.trim(); bi++; if(bi<route.length)renderWrite(); else finalDone(); }); };
+function finalDone(){ clearMap();
+  const lines=bLines.map(s=>s.replace(/\s+/g," ").trim()).filter(Boolean); lines.push("Finally, I dug and found the treasure! 🎉");
+  $("bLog").innerHTML=lines.map(s=>s.replace(/\b(ran|walked|climbed|crossed|swam|sailed|rode|hid|crawled|jumped|flew|turned|dug|went)\b/gi,"<b>$1</b>")).join(" ");
+  const all=bLines.join(" "); const found=new Set(); verbBank.concat(["dug","went"]).forEach(v=>{ if(new RegExp("\\b"+v+"\\b","i").test(all))found.add(v.toLowerCase()); });
+  const diff=found.size; $("bStars").textContent="⭐".repeat(Math.min(Math.max(diff,1),6)); $("bDiverse").textContent=`ちがう動く動詞を ${diff}こ つかえた！`;
+  $("bRead").onclick=()=>speak(bLines.join(" ")+" Finally, I dug and found the treasure!"); show("done"); }
+$("bAgain").onclick=renderPick; $("bHome").onclick=()=>goIntro();
+
+/* ===== AI grammar check (冠詞・前置詞・語順・正しい文) ===== */
+const AI_MODEL="claude-opus-4-8";
+$("gear").onclick=()=>$("settings").classList.toggle("hide");
+$("apiKey").value=localStorage.getItem("loopal_key")||"";
+$("apiKey").addEventListener("input",()=>localStorage.setItem("loopal_key",$("apiKey").value.trim()));
+async function aiCheck(sentence,place){
+  const key=(localStorage.getItem("loopal_key")||"").trim(); if(!key) return {skip:true};
+  if(key.startsWith("sk-ant-oat")) return {error:true, detail:"これはログイン用トークン。コンソールの sk-ant-api... を使ってね"};
+  if(!key.startsWith("sk-ant-api")) return {error:true, detail:"キーは sk-ant-api... で始まるはず（貼り直してね）"};
+  const system=`あなたは小学生の英語作文をみる、やさしい先生です。子どもが書いた1文（たからさがし冒険の文）が英語として正しいかチェックします。とくに【冠詞 a/an/the】【前置詞 to/into/across/up など】【動詞の形】【語順】【つづり】を見ます。日本語でフィードバック。ルール:正しければ ok=true でひとことほめる。まちがいがあれば ok=false、直すのは1〜2点だけ、なぜかを一言＋【正しい文】を1つ見せる。むずかしい文法用語は使わない。必ず次のJSONだけで答える:{"ok":true/false,"ja":"..."}`;
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",
+      headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+      body:JSON.stringify({model:AI_MODEL,max_tokens:300,system,messages:[{role:"user",content:`場所（進む先）：${place}\n子どもの文：「${sentence}」`}]})});
+    if(!res.ok){ let d=res.status; try{ const e=await res.json(); d=res.status+" "+((e.error&&e.error.message)||e.type||""); }catch(_){}
+      return {error:true, detail:String(d)}; }
+    const data=await res.json(); const txt=(data.content||[]).map(c=>c.text||"").join("");
+    const m=txt.match(/\{[\s\S]*\}/); return m?JSON.parse(m[0]):{error:true, detail:"返答を読めませんでした"};
+  }catch(e){ return {error:true, detail:(e&&e.message)||"network/CORS"}; }
+}
+async function gate(text,place,fbEl,proceed){
+  const r=checkWrite(text); if(!r.ok){ fbEl.innerHTML=r.html; return; }
+  const key=(localStorage.getItem("loopal_key")||"").trim();
+  if(!key){ proceed(); return; }
+  fbEl.innerHTML='<span style="color:#4a90c0">🤖 せんせいが みています…</span>';
+  const ai=await aiCheck(text,place);
+  if(ai.skip){ proceed(); return; }
+  if(ai.error){ fbEl.innerHTML='<span style="color:#e08a1e">AIに つながりません（'+(ai.detail||'')+'）。そのまま すすみます。</span>'; setTimeout(proceed,1500); return; }
+  if(ai.ok){ fbEl.innerHTML='<span style="color:#2fa15e">✅ '+(ai.ja||'いい文！')+'</span>'; setTimeout(proceed,800); return; }
+  fbEl.innerHTML='<span style="color:#d9534f">📝 '+(ai.ja||'なおしてみよう。')+'</span>';
+}
+
+/* ===== flow ===== */
+function goIntro(){ setStep("",0); clearMap(); show("intro"); }
+$("startBtn").onclick=renderStep1;
+$("s1next").onclick=()=>startQuiz(step2,"ステップ2：地図の めいれい",2,
+  "🧭 いま きみは 冒険中！ 絵を見て、この場所を すすむのに <b>合う動詞</b>を タップしよう。まちがえたら もう一回！",
+  "地図のめいれい、よめた！",
+  ()=>startQuiz(step3,"ステップ3：探検記を えらぶ",3,
+    "🧭 こんどは <b>「きのうの冒険」</b>として かくよ。かたちが かわる動詞（went, climbed…）を タップ！",
+    "お手本の探検記、かんせい！",renderStep4));
+$("s4next").onclick=()=>{ if($("s4next").disabled)return; gate($("s4text").value, "森へ 行く（I went to the ... forest）", $("s4fb"), renderPick); };
+$("homeLink").onclick=goIntro;
+goIntro();
+</script>
+</body>
+</html>
